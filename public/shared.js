@@ -8,7 +8,7 @@ export const EYE = 1.65;         // wysokość oczu
 export const PLAYER_H = 1.85;
 
 export const MAX_HP = 150;
-export const MOMENTUM_SPEED = 7.5;   // powyżej tej prędkości cios jest "z rozpędu"
+export const MOMENTUM_SPEED = 10.5;  // powyżej tej prędkości cios jest "z rozpędu" (zwykły bieg to ~9.5)
 export const KNIFE_RANGE = 2.8;
 export const KNIFE_COOLDOWN = 0.55;  // s
 export const MED_HEAL = 50;
@@ -22,14 +22,15 @@ export const DAMAGE = {
 
 export const PHYS = {
   gravity: 30,      // ciężka grawitacja
-  jump: 9.2,
-  maxSpeed: 6.5,
-  accel: 7,         // słabe przyspieszenie na ziemi + niskie tarcie = lekki poślizg
-  airAccel: 14,
-  airCap: 0.8,      // limit "wishspeed" w powietrzu (air-strafe jak w Source)
-  friction: 2.6,
+  jump: 9.6,
+  maxSpeed: 9.5,    // szybszy bieg
+  accel: 5,         // wolne rozpędzanie na ziemi...
+  airAccel: 40,
+  lowAirAccel: 16,  // sterowanie w powietrzu poniżej ~90% prędkości biegu
+  airCap: 0.75,     // limit "wishspeed" w powietrzu: air-strafe (A/D + obrót myszą) nabija prędkość
+  friction: 1.1,    // ...i niskie tarcie = długi poślizg po puszczeniu klawiszy
   stopSpeed: 2.5,
-  hardCap: 32,
+  hardCap: 28,
 };
 
 export function mulberry32(seed) {
@@ -89,7 +90,13 @@ export function generateMaze(seed, cells) {
     return n;
   };
   for (let pass = 0; pass < 2; pass++) {
-    const order = list.slice().sort(() => rng() - 0.5);
+    // Fisher-Yates zamiast sort(() => rng() - 0.5): wynik sortowania z niespójnym komparatorem
+    // różni się między silnikami (V8 / SpiderMonkey), przez co klient miał inny labirynt niż serwer.
+    const order = list.slice();
+    for (let i = order.length - 1; i > 0; i--) {
+      const k = (rng() * (i + 1)) | 0;
+      const tmp = order[i]; order[i] = order[k]; order[k] = tmp;
+    }
     for (const [a, b] of order) {
       if (openCount(a, b) !== 1 || rng() > 0.93) continue;
       const cand = [];
@@ -212,7 +219,13 @@ export function stepPlayer(p, inp, dt, maze) {
     } else { p.vx = 0; p.vz = 0; }
     accelerate(p, wx, wz, wish, PHYS.accel, dt, 0);
   } else {
-    accelerate(p, wx, wz, wish, PHYS.airAccel, dt, PHYS.airCap);
+    if (Math.hypot(p.vx, p.vz) < PHYS.maxSpeed * 0.9) {
+      // wolno: pełna kontrola w powietrzu, żeby trzymanie spacji w miejscu nie "przyklejało" gracza
+      accelerate(p, wx, wz, wish, PHYS.lowAirAccel, dt, 0);
+    } else {
+      // szybko: tylko air-strafe (bunnyhop)
+      accelerate(p, wx, wz, wish, PHYS.airAccel, dt, PHYS.airCap);
+    }
   }
 
   const hs = Math.hypot(p.vx, p.vz);
