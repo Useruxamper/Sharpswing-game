@@ -12,7 +12,7 @@ const PUB = path.join(DIR, 'public');
 
 const LOBBY_MS = 120000;       // czas oczekiwania w poczekalni (2 min)
 const COUNTDOWN_MS = 3500;     // odliczanie przed startem meczu
-const MATCH_MS = 10 * 60000;   // maks. długość meczu
+const MATCH_MS = S.MATCH_MS;   // długość meczu (8 minut)
 const RESULTS_MS = 9000;       // ekran wyników
 const SNAP_MS = 50;            // 20 Hz
 const MED_RESPAWN_MS = 20000;
