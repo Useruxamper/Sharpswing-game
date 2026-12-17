@@ -18,10 +18,11 @@ Wymagany Node.js 18+. Gracze łączą się przez przeglądarkę pod adresem serw
 WASD – ruch, SPACJA – skok (trzymana = bunnyhop, strafuj w powietrzu), LPM – cios, F – apteczka, TAB – tabela.
 
 ## Zasady
-150 HP. Cios z rozpędu (>7.5 m/s): głowa 40 / tułów 25 / reszta 15. Bez rozpędu: 30 / 20 / 10.
+150 HP. Cios z rozpędu (>10.5 m/s; zwykły bieg to 9.5 m/s, więc trzeba skakać i strafować): głowa 40 / tułów 25 / reszta 15. Bez rozpędu: 30 / 20 / 10.
 Apteczka: +50 HP, leczenie trwa 1.2 s (maks. 3 w kieszeni), pojawiają się na nowo po 20 s.
+Runda trwa 8 minut; po 3 minutach minimapa podświetla pozostałych graczy (radar).
 Poczekalnia: start gdy wszyscy „Gotowi” (min. 2) albo po 2 minutach. Limit pokoju: 2–30 graczy, opcjonalne hasło.
-Rozmiar labiryntu rośnie z liczbą graczy (21/25/29 komórek).
+Wielkość mapy wybiera host: Duża (rośnie z liczbą graczy, 21/25/29 komórek, do 30 graczy), Średnia (ok. 2x mniejsze pole, do 20 graczy), Mała (ok. 4x mniejsze pole, do 10 graczy).
 
 ## Hosting: klient na GitHub Pages + serwer osobno
 GitHub Pages hostuje tylko pliki statyczne, więc:

@@ -135,6 +135,13 @@
       <h2>Nowy pokój</h2>
       <label class="lbl">Hasło (opcjonalnie)</label>
       <input id="cpw" maxlength="24" autocomplete="off" placeholder="puste = pokój publiczny">
+      <label class="lbl">Wielkość mapy</label>
+      <div class="seg" id="csize">
+        <button type="button" class="btn small" data-sz="S">Mała</button>
+        <button type="button" class="btn small" data-sz="M">Średnia</button>
+        <button type="button" class="btn small on" data-sz="L">Duża</button>
+      </div>
+      <div class="note" id="csizeHint" style="margin-top:6px"></div>
       <label class="lbl">Maksymalna liczba graczy: <b id="cmaxv">8</b></label>
       <input type="range" id="cmax" min="2" max="30" step="1" value="8">
       <div class="modal-btns">

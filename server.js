@@ -89,7 +89,7 @@ function bcast(r, m) {
 const livePlayers = (r) => [...r.players.values()].filter(p => !p.left);
 
 function roomInfo(r) {
-  return { id: r.id, name: r.name, n: livePlayers(r).length, max: r.max, lock: !!r.pw, st: r.state === 'lobby' ? 'lobby' : 'play' };
+  return { id: r.id, name: r.name, n: livePlayers(r).length, max: r.max, sz: r.size, lock: !!r.pw, st: r.state === 'lobby' ? 'lobby' : 'play' };
 }
 function sendRooms(c) { send(c, { t: 'rooms', rooms: [...rooms.values()].map(roomInfo) }); }
 function broadcastRooms() {
@@ -99,7 +99,7 @@ function broadcastRooms() {
 }
 function roomPayload(r) {
   return {
-    t: 'room', id: r.id, name: r.name, host: r.host, max: r.max, lock: !!r.pw,
+    t: 'room', id: r.id, name: r.name, host: r.host, max: r.max, sz: r.size, lock: !!r.pw,
     ms: Math.max(0, r.deadline - Date.now()),
     players: livePlayers(r).map(p => ({ id: p.id, name: p.name, skin: p.skin, ready: p.ready, host: p.id === r.host })),
   };
@@ -107,9 +107,9 @@ function roomPayload(r) {
 function sendRoom(r) { bcast(r, roomPayload(r)); roomsDirty = true; }
 
 // ---------------------------------------------------------------- pokoje
-function createRoom(c, pw, max) {
+function createRoom(c, pw, max, size) {
   const r = {
-    id: nextRid++, name: `Pokój ${c.name}`, host: c.id, pw, max,
+    id: nextRid++, name: `Pokój ${c.name}`, host: c.id, pw, max, size,
     players: new Map(), state: 'lobby', deadline: Date.now() + LOBBY_MS,
     maze: null, meds: new Map(), medId: 1, medRespawn: [],
     liveAt: 0, endsAt: 0, endAt: 0, resultsUntil: 0, nextSnap: 0,
@@ -154,7 +154,7 @@ function maybeAutoStart(r) {
 function startMatch(r) {
   const list = livePlayers(r);
   const n = list.length;
-  const cells = FORCE_CELLS || (n <= 6 ? 21 : n <= 14 ? 25 : 29);
+  const cells = FORCE_CELLS || S.cellsFor(r.size, n);
   const seed = (Math.random() * 2147483647) | 0;
   r.maze = S.generateMaze(seed, cells);
   const rng = S.mulberry32(seed ^ 0x9e3779b9);
@@ -167,7 +167,9 @@ function startMatch(r) {
     p.nextAtk = 0; p.healUntil = 0; p.samples = []; p.lastStateT = now; p.ready = false;
   });
   r.meds.clear(); r.medRespawn = []; r.medId = 1;
-  const medCount = Math.max(8, Math.min(40, Math.round(n * 1.2) + 6));
+  // liczba apteczek zależy od liczby graczy, ale nie większa niż ~1 na 10 komórek mapy (mała mapa = mniej apteczek)
+  const medCount = Math.max(4, Math.min(40, Math.round(n * 1.2) + 6, Math.round(r.maze.cellList.length / 10)));
+  r.medGap = r.size === 'S' ? 4.5 : r.size === 'M' ? 6 : 8;
   for (let i = 0; i < medCount; i++) spawnMed(r, rng, false);
   r.state = 'countdown';
   r.liveAt = now + COUNTDOWN_MS;
@@ -185,7 +187,7 @@ function spawnMed(r, rng, announce) {
   for (let tries = 0; tries < 30; tries++) {
     const c = S.randomCell(r.maze, rng);
     let ok = true;
-    for (const m of r.meds.values()) if (Math.hypot(m.x - c.x, m.z - c.z) < 8) { ok = false; break; }
+    for (const m of r.meds.values()) if (Math.hypot(m.x - c.x, m.z - c.z) < (r.medGap || 8)) { ok = false; break; }
     if (ok || tries === 29) {
       const m = { id: r.medId++, x: c.x, z: c.z };
       r.meds.set(m.id, m);
@@ -434,9 +436,11 @@ function onMessage(c, m, now) {
 
     case 'createRoom': {
       if (c.room) return;
-      const max = Math.max(2, Math.min(30, Math.floor(num(m.max, 8))));
+      const size = Object.prototype.hasOwnProperty.call(S.MAP_SIZES, m.size) ? m.size : 'L';
+      // mała mapa nie pomieści 30 graczy bez ciągłego wpadania na siebie, więc limit zależy od rozmiaru
+      const max = Math.max(2, Math.min(S.MAP_SIZES[size].maxPlayers, Math.floor(num(m.max, 8))));
       const pw = String(m.pw || '').slice(0, 24);
-      createRoom(c, pw, max);
+      createRoom(c, pw, max, size);
       break;
     }
 

@@ -96,6 +96,10 @@ td { padding: 4px 6px; border-bottom: 1px solid rgba(0,0,0,.18); }
 /* ---- modale ---- */
 .modal { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; pointer-events: auto; z-index: 20; }
 .modal .panel { width: min(380px, 94vw); }
+.seg { display: flex; gap: 6px; }
+.seg .btn { flex: 1; padding: 7px 4px; }
+.seg .btn.on { background: #3f7a2f; color: #d8ffc8; border-color: #8cd07a #1a3a12 #1a3a12 #8cd07a; }
+.room-row .rn small { color: #b8b294; font-weight: normal; margin-left: 6px; }
 .modal-btns { display: flex; gap: 10px; margin-top: 16px; }
 .modal-btns .big { flex: 1; }
 

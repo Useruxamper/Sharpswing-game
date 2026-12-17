@@ -15,6 +15,23 @@ export const MED_HEAL = 50;
 export const MED_TIME = 1.2;         // s
 export const MED_MAX = 3;
 export const MATCH_MS = 8 * 60000;        // długość rundy
+
+// Wielkość mapy wybierana przy tworzeniu pokoju.
+// Duża = dotychczasowa (rośnie z liczbą graczy), średnia ma 2x mniejsze pole, mała 4x mniejsze (2x od średniej).
+export const MAP_SIZES = {
+  S: { name: 'Mała',    area: 0.25, maxPlayers: 10 },
+  M: { name: 'Średnia', area: 0.5,  maxPlayers: 20 },
+  L: { name: 'Duża',    area: 1,    maxPlayers: 30 },
+};
+function nearestOdd(x) {
+  const k = Math.round(x);
+  return k % 2 ? k : (x > k ? k + 1 : k - 1);
+}
+export function cellsFor(size, nPlayers) {
+  const large = nPlayers <= 6 ? 21 : nPlayers <= 14 ? 25 : 29;
+  const info = MAP_SIZES[size] || MAP_SIZES.L;
+  return info.area === 1 ? large : Math.max(7, nearestOdd(large * Math.sqrt(info.area)));
+}
 export const RADAR_REVEAL_MS = 3 * 60000; // po tylu ms od startu minimapa podświetla graczy
 
 export const DAMAGE = {

@@ -231,7 +231,7 @@ function renderRooms() {
   box.innerHTML = roomsList.map(r => {
     const dis = r.st !== 'lobby' || r.n >= r.max;
     return `<div class="room-row${dis ? ' disabled' : ''}" data-id="${r.id}" data-lock="${r.lock ? 1 : 0}">` +
-      `<span class="rn">${esc(r.name)}</span><span class="rs">${r.n}/${r.max}</span>` +
+      `<span class="rn">${esc(r.name)}<small>${S.MAP_SIZES[r.sz] ? S.MAP_SIZES[r.sz].name : 'Duża'}</small></span><span class="rs">${r.n}/${r.max}</span>` +
       `<span>${r.lock ? '🔒' : ''}</span><span class="rs">${r.st === 'lobby' ? 'poczekalnia' : 'w grze'}</span></div>`;
   }).join('');
 }
@@ -245,10 +245,28 @@ $('#roomList').addEventListener('click', (e) => {
 });
 $('#btnRoomsBack').onclick = () => { sfx.click(); send({ t: 'browse', on: false }); show('menu'); };
 $('#btnCreate').onclick = () => { sfx.click(); $('#cpw').value = ''; modal('create', true); };
+let createSize = 'L';
+const SIZE_NAME = Object.fromEntries(Object.entries(S.MAP_SIZES).map(([k, v]) => [k, v.name]));
+function setCreateSize(sz) {
+  createSize = sz;
+  for (const b of document.querySelectorAll('#csize .btn')) b.classList.toggle('on', b.dataset.sz === sz);
+  const lim = S.MAP_SIZES[sz].maxPlayers;
+  const sl = $('#cmax');
+  sl.max = lim;
+  if (Number(sl.value) > lim) sl.value = lim;
+  $('#cmaxv').textContent = sl.value;
+  $('#csizeHint').textContent = `Mapa „${SIZE_NAME[sz]}” – maks. ${lim} graczy.`;
+}
+$('#csize').addEventListener('click', (e) => {
+  const b = e.target.closest('.btn');
+  if (!b) return;
+  sfx.click(); setCreateSize(b.dataset.sz);
+});
 $('#cmax').oninput = () => { $('#cmaxv').textContent = $('#cmax').value; };
+setCreateSize('L');
 $('#ccancel').onclick = () => modal('create', false);
 $('#cok').onclick = () => {
-  send({ t: 'createRoom', pw: $('#cpw').value, max: Number($('#cmax').value) });
+  send({ t: 'createRoom', pw: $('#cpw').value, max: Number($('#cmax').value), size: createSize });
   modal('create', false);
 };
 $('#jcancel').onclick = () => modal('pw', false);
@@ -261,7 +279,7 @@ function renderLobby() {
   const r = myRoom;
   if (!r) return;
   $('#lobbyName').textContent = r.name;
-  $('#lobbyInfo').textContent = `Gracze: ${r.players.length}/${r.max}${r.lock ? '   🔒 hasło' : ''}`;
+  $('#lobbyInfo').textContent = `Gracze: ${r.players.length}/${r.max}   Mapa: ${S.MAP_SIZES[r.sz] ? S.MAP_SIZES[r.sz].name : 'Duża'}${r.lock ? '   🔒 hasło' : ''}`;
   $('#lobbyPlayers').innerHTML = r.players.map(p =>
     `<div class="pl-row${p.id === myId ? ' me' : ''}"><span class="crown">${p.host ? '★' : '&nbsp;'}</span>` +
     `<span class="pn">${esc(p.name)}</span><span>${esc(SKINS[p.skin % SKINS.length].name)}</span>` +
